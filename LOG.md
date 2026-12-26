@@ -35,3 +35,4 @@ GPT-2 with my Flash Attention (FP32, T4): logits match HF (7.6e-5, same as naive
 Flash Attention: GQA support (Q/O offset by query head, K/V by kv_bh = b*HKV + hq//GROUP). Matches SDPA with repeat_interleave'd K/V for 8:2 heads (~2e-7), no copies made.
 RoPE in PyTorch (Llama pairing: i with i+D/2, theta_i = 10000^(-2i/D)): same score for any positions 1 apart (-12.4055 at 1/0, 5/4, 101/100, 1000/999), score changes with distance, length preserved.
 SwiGLU MLP in PyTorch (gate/up/down, no bias): matches the hand-worked example; Qwen2.5-0.5B sizes (896 -> 4864), 13M params per MLP.
+Qwen2.5-0.5B bridge: RMSNorm (2.4e-7) and RoPE for (B,H,N,D), theta 1e6 (3.7e-6) match Hugging Face in FP32.
