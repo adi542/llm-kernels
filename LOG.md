@@ -36,3 +36,4 @@ Flash Attention: GQA support (Q/O offset by query head, K/V by kv_bh = b*HKV + h
 RoPE in PyTorch (Llama pairing: i with i+D/2, theta_i = 10000^(-2i/D)): same score for any positions 1 apart (-12.4055 at 1/0, 5/4, 101/100, 1000/999), score changes with distance, length preserved.
 SwiGLU MLP in PyTorch (gate/up/down, no bias): matches the hand-worked example; Qwen2.5-0.5B sizes (896 -> 4864), 13M params per MLP.
 Qwen2.5-0.5B bridge: RMSNorm (2.4e-7) and RoPE for (B,H,N,D), theta 1e6 (3.7e-6) match Hugging Face in FP32.
+Qwen2.5-0.5B architecture complete (494,032,768 params). Against Hugging Face in FP32: attention 1.0e-5, MLP 0.0, full block 5.1e-7 relative.
