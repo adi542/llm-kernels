@@ -37,3 +37,4 @@ RoPE in PyTorch (Llama pairing: i with i+D/2, theta_i = 10000^(-2i/D)): same sco
 SwiGLU MLP in PyTorch (gate/up/down, no bias): matches the hand-worked example; Qwen2.5-0.5B sizes (896 -> 4864), 13M params per MLP.
 Qwen2.5-0.5B bridge: RMSNorm (2.4e-7) and RoPE for (B,H,N,D), theta 1e6 (3.7e-6) match Hugging Face in FP32.
 Qwen2.5-0.5B architecture complete (494,032,768 params). Against Hugging Face in FP32: attention 1.0e-5, MLP 0.0, full block 5.1e-7 relative.
+Qwen2.5-0.5B with real weights in my own code (FP32): logits match HF to 1.6e-6 relative, greedy text identical (25/25 ids). Found: in bf16, HF's own greedy text changes with the KV-cache on or off, because the top 2 scores are one bf16 step (0.125) apart. Compare in FP32.
