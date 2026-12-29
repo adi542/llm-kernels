@@ -38,3 +38,4 @@ SwiGLU MLP in PyTorch (gate/up/down, no bias): matches the hand-worked example; 
 Qwen2.5-0.5B bridge: RMSNorm (2.4e-7) and RoPE for (B,H,N,D), theta 1e6 (3.7e-6) match Hugging Face in FP32.
 Qwen2.5-0.5B architecture complete (494,032,768 params). Against Hugging Face in FP32: attention 1.0e-5, MLP 0.0, full block 5.1e-7 relative.
 Qwen2.5-0.5B with real weights in my own code (FP32): logits match HF to 1.6e-6 relative, greedy text identical (25/25 ids). Found: in bf16, HF's own greedy text changes with the KV-cache on or off, because the top 2 scores are one bf16 step (0.125) apart. Compare in FP32.
+Fused RoPE kernel in Triton (FP32, T4, 8x14x1024x64): 0.253 ms vs 1.183 ms PyTorch = 4.7x, 232 GB/s. Traffic count predicted 4.5x (18S vs 4S). 1 token per program reached only 125 GB/s (4 warps) or 184 (2 warps); 16 tokens per program fixed it.
