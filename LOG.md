@@ -42,3 +42,4 @@ Fused RoPE kernel in Triton (FP32, T4, 8x14x1024x64): 0.253 ms vs 1.183 ms PyTor
 Fused SwiGLU kernel in Triton (FP32, T4, 8x1024x4864): 1.942 ms vs 3.274 ms PyTorch = 1.69x, 246 GB/s. Traffic count predicted 1.67x (5S vs 3S).
 Fused SwiGLU kernel in Triton (FP32, T4, 8x1024x4864): 1.942 ms vs 3.274 ms PyTorch = 1.69x, 246 GB/s. Traffic count predicted 1.67x (5S vs 3S).
 Qwen2.5-0.5B running on my own Triton kernels (RMSNorm, RoPE, SwiGLU, Flash Attention with GQA), FP32 on T4: logits match HF to 3.9e-6 relative, greedy text identical (25/25 ids).
+Qwen2.5-0.5B, 1x2048 tokens, FP32, T4, median of 5 rounds: normal 760 ms, all my kernels 751, mine + SDPA 728, + last-token logits only 574 (25% faster). Profile: matmuls ~75-80%; norms+RoPE+SwiGLU+rest 49 -> 24 ms; my Flash Attention 196 ms vs SDPA 111. Skipping unused logits saved more than all kernels.
