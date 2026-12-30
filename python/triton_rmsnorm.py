@@ -1,7 +1,6 @@
 import torch
 import triton
 import triton.language as tl
-from torch_ext import ext
 
 @triton.jit
 def rmsnorm_kernel(x_ptr, y_ptr, n_cols, w_ptr, eps, BLOCK_SIZE: tl.constexpr):
@@ -25,6 +24,7 @@ def rmsnorm(x, w, eps):
     return y
     
 if __name__ == "__main__":
+    from torch_ext import ext
     
     def time_ms(fn, runs=50):
         for _ in range(5):

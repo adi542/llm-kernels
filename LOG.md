@@ -41,3 +41,4 @@ Qwen2.5-0.5B with real weights in my own code (FP32): logits match HF to 1.6e-6 
 Fused RoPE kernel in Triton (FP32, T4, 8x14x1024x64): 0.253 ms vs 1.183 ms PyTorch = 4.7x, 232 GB/s. Traffic count predicted 4.5x (18S vs 4S). 1 token per program reached only 125 GB/s (4 warps) or 184 (2 warps); 16 tokens per program fixed it.
 Fused SwiGLU kernel in Triton (FP32, T4, 8x1024x4864): 1.942 ms vs 3.274 ms PyTorch = 1.69x, 246 GB/s. Traffic count predicted 1.67x (5S vs 3S).
 Fused SwiGLU kernel in Triton (FP32, T4, 8x1024x4864): 1.942 ms vs 3.274 ms PyTorch = 1.69x, 246 GB/s. Traffic count predicted 1.67x (5S vs 3S).
+Qwen2.5-0.5B running on my own Triton kernels (RMSNorm, RoPE, SwiGLU, Flash Attention with GQA), FP32 on T4: logits match HF to 3.9e-6 relative, greedy text identical (25/25 ids).
