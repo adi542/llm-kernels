@@ -203,6 +203,61 @@ Benchmarking lessons: warm up before measuring memory (the autotuner allocates a
 ~256 MB buffer), and run `gc.collect()` before measuring (autotuning left ~2 GB of
 garbage in a reference cycle, which first looked like my kernel's memory).
 
+## 7. Qwen2.5-0.5B on my own kernels
+
+Qwen2.5-0.5B written from scratch (RMSNorm, RoPE, grouped-query attention, SwiGLU),
+running with the official weights. In FP32 its logits match Hugging Face to about 4e-6
+(relative), and greedy text is identical, token for token.
+
+### Two new fused kernels (Triton, FP32, T4)
+
+| Kernel | Input | PyTorch | Mine | Speedup | Predicted |
+| --- | --- | --- | --- | --- | --- |
+| RoPE | 8 x 14 x 1024 x 64 | 1.183 ms | **0.253 ms** | 4.7x | 4.5x |
+| SwiGLU | 8 x 1024 x 4864 | 3.274 ms | **1.942 ms** | 1.69x | 1.67x |
+
+The predictions come from counting memory traffic. For RoPE, PyTorch runs 7 separate
+operations and moves 18 S (S = half of x). Fused, it reads x once and writes the result
+once: 4 S. The math is the same, only the trips to memory go away.
+
+My first RoPE kernel gave each program one token and reached only 125 GB/s. Giving each
+program 16 tokens took it to 232 GB/s, close to the T4's practical limit.
+
+### Inside the full model (1 x 2048 tokens, FP32, T4, median of 5 rounds)
+
+| Version | Time |
+| --- | --- |
+| Plain PyTorch | 760 ms |
+| All four of my kernels | 751 ms |
+| My RMSNorm, RoPE, SwiGLU + PyTorch's attention | 728 ms |
+| Same, computing logits for the last token only | **574 ms** |
+
+Where the time goes (one profiled run of each):
+
+| | Plain PyTorch | My kernels |
+| --- | --- | --- |
+| Matmuls | 611 ms | 582 ms (same work, run-to-run noise) |
+| Attention | 111 ms | 196 ms |
+| Everything else | 49 ms | 24 ms |
+
+**Why four fast kernels hardly change the total:** matmuls take 75-80% of the time and are
+the same in both versions. Everything my small kernels can speed up is only about 6%.
+
+**Why my Flash Attention lost here:** it is 1.8x slower than PyTorch's FP32 kernel on this
+GPU, and attention grows with N^2, so the gap grows with longer inputs. The model
+therefore uses PyTorch's attention by default. FP16 on a newer GPU is still to be tested.
+
+**The biggest win was removing work:** the model computed scores for the next word at all
+2048 positions, but generation uses only the last one. That single matmul is about 28% of
+all matmul work. Skipping the unused rows saved 154 ms, more than all my kernels together.
+
+### Greedy text can change with precision
+
+In bfloat16, Hugging Face's own greedy output changes when its KV-cache is turned on or
+off. After "The capital of France is Paris.", the top two words are 0.125 apart, which is
+one bfloat16 step at that size, so a tiny rounding change picks a different word. I compare
+models in FP32 for this reason.
+
 ## Build and run
 
     make
@@ -215,6 +270,9 @@ garbage in a reference cycle, which first looked like my kernel's memory).
     python python/flash_triton.py      # correctness
     python python/flash_bench.py       # vs naive and SDPA
     python python/gpt2_flash.py        # inside GPT-2
+    python python/rope_triton.py       # fused RoPE
+    python python/swiglu_triton.py     # fused SwiGLU
+    python python/qwen_fast.py         # Qwen2.5-0.5B on my kernels
 
 Requires the CUDA toolkit, PyTorch with CUDA, and an NVIDIA GPU. Set `-arch` in the
 Makefile for your GPU (`sm_75` for a T4).
